@@ -22,10 +22,11 @@ export interface Thread {
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export function useThreads() {
-  useRealtimeInvalidate(["message_threads", "thread_messages"], [["threads"]]);
+export function useThreads(enabled = true) {
+  useRealtimeInvalidate(["message_threads", "thread_messages"], [["threads"]], enabled);
   return useQuery({
     queryKey: ["threads"],
+    enabled,
     queryFn: async () => {
       const { data, error } = await supabase.from("message_threads")
         .select("*, students(full_name,class_name,section)").order("updated_at", { ascending: false });
@@ -35,12 +36,13 @@ export function useThreads() {
   });
 }
 
-function ThreadMessages({ thread }: { thread: Thread }) {
+function ThreadMessages({ thread, readOnly = false }: { thread: Thread; readOnly?: boolean }) {
   const user = useAuthStore((s) => s.user);
   const qc = useQueryClient();
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const boxRef = useRef<HTMLTextAreaElement>(null);
+  const canReply = !readOnly && user?.role !== "student";
   const replyTo = (m: { sender_name: string; body: string }) => {
     const quote = m.body.length > 120 ? `${m.body.slice(0, 120)}…` : m.body;
     setReply(`> ${m.sender_name}: ${quote.replace(/\n/g, " ")}\n\n`);
@@ -81,7 +83,7 @@ function ThreadMessages({ thread }: { thread: Thread }) {
             <div key={m.id} className={cn("max-w-[85%] rounded-lg border p-3", mine ? "ml-auto bg-primary/10" : "bg-muted/40")}>
               <p className="text-xs text-muted-foreground">{m.sender_name} · {m.sender_role} · {fmt(m.created_at)}</p>
               <p className="mt-1 whitespace-pre-wrap text-sm">{m.body}</p>
-              {!mine && (
+              {!mine && canReply && (
                 <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 gap-1 px-2 text-xs"
                   aria-label={`Reply to ${m.sender_name}`} onClick={() => replyTo(m)}>
                   <Reply className="h-3.5 w-3.5" /> Reply
@@ -91,17 +93,19 @@ function ThreadMessages({ thread }: { thread: Thread }) {
           );
         })}
       </div>
-      <form onSubmit={send} className="space-y-2">
-        <Textarea ref={boxRef} aria-label="Reply" rows={3} maxLength={2000} placeholder="Write a reply…" value={reply} onChange={(e) => setReply(e.target.value)} />
-        <Button type="submit" size="sm" className="gap-1" disabled={busy || !reply.trim()}>
-          <Send className="h-4 w-4" /> Reply
-        </Button>
-      </form>
+      {canReply && (
+        <form onSubmit={send} className="space-y-2">
+          <Textarea ref={boxRef} aria-label="Reply" rows={3} maxLength={2000} placeholder="Write a reply…" value={reply} onChange={(e) => setReply(e.target.value)} />
+          <Button type="submit" size="sm" className="gap-1" disabled={busy || !reply.trim()}>
+            <Send className="h-4 w-4" /> Reply
+          </Button>
+        </form>
+      )}
     </div>
   );
 }
 
-export function ThreadsPanel({ threads, emptyText, staffView }: { threads: Thread[]; emptyText: string; staffView?: boolean }) {
+export function ThreadsPanel({ threads, emptyText, staffView, readOnly = false }: { threads: Thread[]; emptyText: string; staffView?: boolean; readOnly?: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const open = threads.find((t) => t.id === openId) ?? threads[0];
 
@@ -127,7 +131,7 @@ export function ThreadsPanel({ threads, emptyText, staffView }: { threads: Threa
       {open && (
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">{open.subject}</CardTitle></CardHeader>
-          <CardContent><ThreadMessages key={open.id} thread={open} /></CardContent>
+          <CardContent><ThreadMessages key={open.id} thread={open} readOnly={readOnly} /></CardContent>
         </Card>
       )}
     </div>

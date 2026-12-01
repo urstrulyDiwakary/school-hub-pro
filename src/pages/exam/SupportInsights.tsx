@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PortalPage } from "@/components/portal/PortalPage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Sparkles, Loader2, AlertTriangle, Lightbulb, Users } from "lucide-react";
+import { Sparkles, Loader2, AlertTriangle, Lightbulb, Users, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { examService } from "@/services/examService";
 import { resultService } from "@/services/resultService";
@@ -32,6 +32,19 @@ export default function SupportInsights() {
   const [result, setResult] = useState<AnalyzeResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aiConnected, setAiConnected] = useState(false);
+  const [checkingConnection, setCheckingConnection] = useState(true);
+
+  const refreshConnection = async () => {
+    setCheckingConnection(true);
+    const connected = await supportInsightsService.isAiConnected();
+    setAiConnected(connected);
+    setCheckingConnection(false);
+  };
+
+  useEffect(() => {
+    void refreshConnection();
+  }, []);
 
   const subjects = exam?.subjects ?? [];
 
@@ -80,16 +93,19 @@ export default function SupportInsights() {
       title="Student Support Insights"
       description="Enter or review exam marks, then let AI flag students who may need support and suggest class interventions"
       actions={
-        <Button onClick={analyze} disabled={loading || !students.length} className="gap-1">
+        <Button onClick={analyze} disabled={loading || checkingConnection || !aiConnected || !students.length} className="gap-1">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           Analyze class
         </Button>
       }
     >
       <div className="space-y-6">
-        {!supportInsightsService.isAiConnected() && (
+        {!aiConnected && (
           <div className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-            AI service not connected yet — showing results from the built-in rule-based analyzer. Results will switch to AI automatically once the service is connected.
+            {checkingConnection ? "Checking the school's AI connection…" : "The school's AI service is not connected. Connect it using the secure setup form before analyzing; this page will not substitute estimated results."}
+            {!checkingConnection && <Button variant="ghost" size="sm" className="ml-2 gap-1" onClick={() => void refreshConnection()}>
+              <RefreshCw className="h-3.5 w-3.5" /> Check again
+            </Button>}
           </div>
         )}
 
@@ -181,7 +197,7 @@ export default function SupportInsights() {
                 <div>
                   <p className="text-sm font-medium">{result.summary}</p>
                   <p className="text-xs text-muted-foreground">
-                    Source: {result.source === "ai" ? "Your AI service" : "Built-in rules (your AI service isn't connected yet)"} · Suggestions are a starting point; use teacher judgement.
+                    Source: Your AI service · Suggestions are a starting point; use teacher judgement.
                   </p>
                 </div>
               </CardContent>

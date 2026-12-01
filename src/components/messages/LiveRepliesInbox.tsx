@@ -35,13 +35,13 @@ const fmt = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Staff replies across all of this parent's conversations. */
-export function LiveRepliesInbox({ onOpenMessages }: { onOpenMessages?: () => void }) {
+export function useLiveRepliesInbox(enabled = true) {
   const user = useAuthStore((s) => s.user);
   const qc = useQueryClient();
-  const threads = useThreads();
+  const threads = useThreads(enabled && !!user?.live);
   const ids = (threads.data ?? []).map((t) => t.id);
 
-  useRealtimeInvalidate(["thread_messages", "message_threads"], [["parent-inbox"]]);
+  useRealtimeInvalidate(["thread_messages", "message_threads"], [["parent-inbox"]], enabled && !!user?.live);
 
   const q = useQuery({
     queryKey: ["parent-inbox", ids.join(",")],
@@ -63,7 +63,16 @@ export function LiveRepliesInbox({ onOpenMessages }: { onOpenMessages?: () => vo
   const replies = q.data ?? [];
   const unread = replies.filter((r) => new Date(r.created_at).getTime() > readAt);
 
+  return { user, replies, unread, unreadCount: unread.length, isLoading: q.isLoading || threads.isLoading, queryClient: qc };
+}
+
+export function LiveRepliesInbox({ onOpenMessages }: { onOpenMessages?: () => void }) {
+  const { user, replies, unread, unreadCount, isLoading, queryClient: qc } = useLiveRepliesInbox();
+
   if (!user) return null;
+
+  if (isLoading && replies.length === 0)
+    return <p className="py-6 text-center text-sm text-muted-foreground">Loading your inbox…</p>;
 
   if (replies.length === 0)
     return (
@@ -85,7 +94,7 @@ export function LiveRepliesInbox({ onOpenMessages }: { onOpenMessages?: () => vo
       {unread.length > 0 && (
         <div className="flex justify-end">
           <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={markAll}>
-            <CheckCheck className="h-3.5 w-3.5" /> Mark all read ({unread.length})
+            <CheckCheck className="h-3.5 w-3.5" /> Mark all read ({unreadCount})
           </Button>
         </div>
       )}

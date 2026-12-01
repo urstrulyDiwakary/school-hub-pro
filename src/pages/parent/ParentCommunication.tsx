@@ -28,7 +28,7 @@ export default function ParentCommunication() {
   const isLive = !!user?.live;
   const { student } = useActiveStudent();
   const demo = useParentMessages();
-  const threads = useThreads();
+  const threads = useThreads(isLive);
   const qc = useQueryClient();
   const [tab, setTab] = useState("announcements");
   const [to, setTo] = useState<string>("class_teacher");
@@ -50,9 +50,13 @@ export default function ParentCommunication() {
         subject: subject.trim().slice(0, 120),
       }).select("id").single();
       if (!error && t) {
-        await supabase.from("thread_messages").insert({
+        const { error: messageError } = await supabase.from("thread_messages").insert({
           thread_id: t.id, sender_id: user.id, sender_name: user.name, sender_role: "Parent", body: body.trim().slice(0, 2000),
         });
+        if (messageError) {
+          setBusy(false);
+          return toast({ title: "Message not sent", description: messageError.message, variant: "destructive" });
+        }
       }
       setBusy(false);
       if (error) return toast({ title: "Could not send", description: error.message, variant: "destructive" });
