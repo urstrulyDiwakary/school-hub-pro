@@ -17,8 +17,6 @@ import { upcomingExams } from "@/data/portal/academics";
 import { useAuthStore } from "@/lib/auth";
 import { useAnnouncements } from "@/lib/announcementStore";
 import { useLiveRepliesInbox } from "@/components/messages/LiveRepliesInbox";
-import { useThreads } from "@/components/messages/MessageThreads";
-import { Link } from "react-router-dom";
 
 export default function ParentDashboard() {
   const user = useAuthStore((s) => s.user);
@@ -123,7 +121,7 @@ export default function ParentDashboard() {
         </Card>
       </div>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      {!isLive && <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-base">Upcoming Exams</CardTitle>
@@ -159,9 +157,9 @@ export default function ParentDashboard() {
             ))}
           </CardContent>
         </Card>
-      </div>
+      </div>}
 
-      <Card>
+      {!isLive && <Card>
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base"><BookOpen className="h-4 w-4" /> Homework Summary</CardTitle>
         </CardHeader>
@@ -176,7 +174,7 @@ export default function ParentDashboard() {
             </div>
           ))}
         </CardContent>
-      </Card>
+      </Card>}
     </PortalPage>
   );
 }

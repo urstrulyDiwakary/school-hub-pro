@@ -36,7 +36,7 @@ export interface ClassIntervention {
 }
 
 export interface AnalyzeResponse {
-  source: "ai" | "local";
+  source: "ai";
   summary: string;
   flagged: StudentFlag[];
   interventions: ClassIntervention[];
@@ -46,8 +46,12 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const supportInsightsService = {
   async isAiConnected(): Promise<boolean> {
-    const { data, error } = await supabase.functions.invoke("support-insights", { method: "GET" });
-    return !error && data?.configured === true;
+    try {
+      const { data, error } = await supabase.functions.invoke("support-insights", { method: "GET" });
+      return !error && data?.configured === true;
+    } catch {
+      return false;
+    }
   },
 
   async analyze(req: AnalyzeRequest): Promise<AnalyzeResponse> {

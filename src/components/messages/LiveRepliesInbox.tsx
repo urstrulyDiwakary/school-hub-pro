@@ -63,11 +63,11 @@ export function useLiveRepliesInbox(enabled = true) {
   const replies = q.data ?? [];
   const unread = replies.filter((r) => new Date(r.created_at).getTime() > readAt);
 
-  return { user, replies, unread, unreadCount: unread.length, isLoading: q.isLoading || threads.isLoading, queryClient: qc };
+  return { user, replies, unread, unreadCount: unread.length, readAt, isLoading: q.isLoading || threads.isLoading, queryClient: qc };
 }
 
 export function LiveRepliesInbox({ onOpenMessages }: { onOpenMessages?: () => void }) {
-  const { user, replies, unread, unreadCount, isLoading, queryClient: qc } = useLiveRepliesInbox();
+  const { user, replies, unread, unreadCount, readAt, isLoading, queryClient: qc } = useLiveRepliesInbox();
 
   if (!user) return null;
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PortalPage } from "@/components/portal/PortalPage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -35,16 +35,16 @@ export default function SupportInsights() {
   const [aiConnected, setAiConnected] = useState(false);
   const [checkingConnection, setCheckingConnection] = useState(true);
 
-  const refreshConnection = async () => {
+  const refreshConnection = useCallback(async () => {
     setCheckingConnection(true);
     const connected = await supportInsightsService.isAiConnected();
     setAiConnected(connected);
     setCheckingConnection(false);
-  };
+  }, []);
 
   useEffect(() => {
     void refreshConnection();
-  }, []);
+  }, [refreshConnection]);
 
   const subjects = exam?.subjects ?? [];
 
