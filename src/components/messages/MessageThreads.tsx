@@ -105,8 +105,8 @@ function ThreadMessages({ thread, readOnly = false }: { thread: Thread; readOnly
   );
 }
 
-export function ThreadsPanel({ threads, emptyText, staffView, readOnly = false }: { threads: Thread[]; emptyText: string; staffView?: boolean; readOnly?: boolean }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+export function ThreadsPanel({ threads, emptyText, staffView, readOnly = false, initialThreadId }: { threads: Thread[]; emptyText: string; staffView?: boolean; readOnly?: boolean; initialThreadId?: string | null }) {
+  const [openId, setOpenId] = useState<string | null>(initialThreadId ?? null);
   const open = threads.find((t) => t.id === openId) ?? threads[0];
 
   if (!threads.length)

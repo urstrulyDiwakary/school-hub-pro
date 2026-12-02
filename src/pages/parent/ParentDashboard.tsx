@@ -45,8 +45,8 @@ export default function ParentDashboard() {
   const pendingTasks = isLive
     ? [
         ...(att.percentage < 75 ? [{ id: "attendance", title: "Follow up on attendance", detail: `Attendance is ${att.percentage}%, below the 75% school follow-up threshold.`, to: "/parent/attendance", icon: AlertTriangle }] : []),
-        ...(announcements.unreadCount > 0 ? [{ id: "notices", title: "Read school announcements", detail: `${announcements.unreadCount} unread announcement${announcements.unreadCount === 1 ? "" : "s"}.`, to: "/parent/communication", icon: Bell }] : []),
-        ...(inbox.unreadCount > 0 ? [{ id: "replies", title: "Read the school's reply", detail: `${inbox.unreadCount} new message${inbox.unreadCount === 1 ? "" : "s"} in your inbox.`, to: "/parent/communication", icon: MessageSquare }] : []),
+        ...(announcements.unreadCount > 0 ? [{ id: "notices", title: "Read school announcements", detail: `${announcements.unreadCount} unread announcement${announcements.unreadCount === 1 ? "" : "s"}.`, to: "/parent/communication?tab=announcements", icon: Bell }] : []),
+        ...(inbox.unreadCount > 0 ? [{ id: "replies", title: "Read the school's reply", detail: `${inbox.unreadCount} new message${inbox.unreadCount === 1 ? "" : "s"} in your inbox.`, to: "/parent/communication?tab=inbox", icon: MessageSquare }] : []),
         ...(latest ? [{ id: "marks", title: "Review the latest exam marks", detail: `${latest.examName} · ${latest.percentage}% overall.`, to: "/parent/results", icon: ClipboardCheck }] : []),
       ]
     : [];

@@ -1,7 +1,7 @@
 // Parent inbox: real replies from school staff to this parent's messages,
 // newest first, with read tracking kept on this device.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCheck, MessageSquare } from "lucide-react";
+import { CheckCheck, MessageSquare, Reply } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuthStore } from "@/lib/auth";
 import { useRealtimeInvalidate } from "@/hooks/useLiveSchool";
@@ -66,7 +66,7 @@ export function useLiveRepliesInbox(enabled = true) {
   return { user, replies, unread, unreadCount: unread.length, readAt, isLoading: q.isLoading || threads.isLoading, queryClient: qc };
 }
 
-export function LiveRepliesInbox({ onOpenMessages }: { onOpenMessages?: () => void }) {
+export function LiveRepliesInbox({ onOpenMessages }: { onOpenMessages?: (threadId: string) => void }) {
   const { user, replies, unread, unreadCount, readAt, isLoading, queryClient: qc } = useLiveRepliesInbox();
 
   if (!user) return null;
@@ -116,8 +116,8 @@ export function LiveRepliesInbox({ onOpenMessages }: { onOpenMessages?: () => vo
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <p className="text-xs text-muted-foreground">{fmt(r.created_at)}</p>
                   {onOpenMessages && (
-                    <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onOpenMessages}>
-                      Open conversation
+                    <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" aria-label={`Reply to ${r.sender_name}`} onClick={() => onOpenMessages(r.thread_id)}>
+                      <Reply className="h-3.5 w-3.5" /> Reply
                     </Button>
                   )}
                 </div>

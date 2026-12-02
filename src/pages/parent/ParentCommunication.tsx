@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Send, MessageSquare } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PortalPage } from "@/components/portal/PortalPage";
@@ -24,13 +25,15 @@ import { toast } from "@/hooks/use-toast";
 const RECIPIENTS = ["class_teacher", "principal", "accounts", "transport"] as const;
 
 export default function ParentCommunication() {
+  const [searchParams] = useSearchParams();
   const user = useAuthStore((s) => s.user);
   const isLive = !!user?.live;
   const { student } = useActiveStudent();
   const demo = useParentMessages();
   const threads = useThreads(isLive);
   const qc = useQueryClient();
-  const [tab, setTab] = useState("announcements");
+  const [tab, setTab] = useState(searchParams.get("tab") ?? "announcements");
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
   const [to, setTo] = useState<string>("class_teacher");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
@@ -79,7 +82,7 @@ export default function ParentCommunication() {
         </TabsList>
         <TabsContent value="announcements" className="mt-4"><AnnouncementFeed /></TabsContent>
         <TabsContent value="inbox" className="mt-4">
-          {isLive ? <LiveRepliesInbox onOpenMessages={() => setTab("message")} /> : <NotificationsView audience="parent" />}
+          {isLive ? <LiveRepliesInbox onOpenMessages={(threadId) => { setSelectedThreadId(threadId); setTab("message"); }} /> : <NotificationsView audience="parent" />}
         </TabsContent>
         <TabsContent value="message" className="mt-4 space-y-4">
           <Card>
@@ -111,7 +114,7 @@ export default function ParentCommunication() {
           </Card>
 
           {isLive ? (
-            <ThreadsPanel threads={threads.data ?? []} emptyText="No conversations yet. Staff replies will appear here." />
+            <ThreadsPanel key={selectedThreadId ?? "threads"} threads={threads.data ?? []} emptyText="No conversations yet. Staff replies will appear here." initialThreadId={selectedThreadId} />
           ) : (
             <Card>
               <CardHeader className="pb-2"><CardTitle className="text-base">Sent messages (sample account — staff can't reply)</CardTitle></CardHeader>
